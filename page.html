@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>partial-load</title>
+<style>
+:root{color-scheme:dark;--back:#0a0f1e;--box:#0d1730;--line:#1b2747;--field:#0b1224;--text:#dfe6f5;--dim:#8fa3cf;--blue:#4da3ff;--full:#2f9e62;--hole:#d98a50}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2a3b66 transparent}[hidden]{display:none!important}
+body{margin:14px auto;padding:0 14px;max-width:1240px;background:var(--back);color:var(--text)}
+body,input,select,button,textarea{font:13px/1.45 "Segoe UI",Inter,system-ui,sans-serif;color:var(--text)}
+input,select,textarea{background:var(--field);border:1px solid #24345c;border-radius:6px;padding:5px 8px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+input[type=range]{padding:0;flex:1;min-width:140px;max-width:380px;accent-color:var(--blue)}textarea{width:100%;height:92px;font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;font-size:12px}
+button{background:#1b2a50;border:1px solid #35508f;border-radius:6px;padding:5px 13px;cursor:pointer}button:hover{background:#27408a;border-color:var(--blue)}
+button:disabled{background:#151e38;border-color:var(--line);color:#5d6f99;cursor:default}button:focus-visible,summary:focus-visible,.pick:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.push{margin-left:auto}.wide{flex:1;min-width:220px}.short{width:92px}.tiny{width:56px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--box);margin-top:12px}h2{margin:0 0 4px;font-size:16px;color:#fff}h3{margin:14px 0 6px;font-size:13px;color:#fff}
+.dim{color:var(--dim)}.bad{color:#ff7a7a;overflow-wrap:anywhere}.good{color:#6fdc8c}
+#head{display:flex;gap:26px;align-items:end;flex-wrap:wrap}#head>div{min-width:180px}#who{flex:1;font-size:15px;color:#fff;overflow-wrap:anywhere}#who small{display:block;font-size:12px;color:var(--dim)}
+.big{font-size:22px;font-weight:600;color:#fff}.big small{font-size:12px;font-weight:400;color:var(--dim)}
+.bar{height:8px;border-radius:4px;background:#101b38;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:#3a7bd5}
+#job{min-height:30px;margin-top:10px}#job .bar{max-width:420px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{text-align:left;color:var(--dim);font-size:12px;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{padding:4px 8px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right}tr.on td{background:#16244a}tr.pick{cursor:pointer}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px;font-weight:400;color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.cols{display:flex;align-items:flex-end;gap:2px;height:130px;border-bottom:1px solid var(--line)}.cols i{flex:1;background:#3a7bd5;border-radius:2px 2px 0 0;min-height:1px}.cols i:hover{background:var(--blue)}
+.grid{display:grid;gap:2px;align-items:center;font-size:12px;min-width:520px}.grid .t{color:var(--dim);padding:0 8px 0 0;white-space:nowrap;cursor:pointer;background:none;border:0;text-align:left}.grid .h{color:#6f82b3;font-size:10px;padding:0;background:none;border:0;border-radius:2px;text-align:center;cursor:pointer}
+.grid .t:hover,.grid .h:hover{color:#fff}.cell{height:14px;border-radius:2px;background:#101b38}.cell.f{background:var(--full)}.cell.e{background:none;border:1px dashed var(--hole)}.cell.r{background:#35508f}.cell.o{background:repeating-linear-gradient(135deg,#3a2616 0 3px,#101b38 3px 6px)}
+.key{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--dim)}.key .cell{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:5px}
+summary{cursor:pointer;color:var(--dim)}details{margin-top:10px}code{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;font-size:12px;color:#c9d7f7}
+</style></head><body>
+<div id="head"><div id="who"></div><div id="vram"></div><div id="ram"></div></div>
+<div id="job" role="status"></div>
+
+<div class="box"><h2>Layers</h2><div class="dim">Send the last layers from VRAM to system memory, or back, while the model stays loaded.</div>
+<div id="layers"></div>
+<div class="row"><button id="bMeasure">Measure</button><span class="dim">Generates 200 tokens, always with the same question, the way things are now.</span><button id="bClear" class="push">Clear table</button></div>
+<div id="table" class="scroll"></div></div>
+
+<div class="box"><h2>Expert use</h2><div class="dim">Record which experts the model picks while it answers you, and see whether a few of them do most of the work.</div>
+<div id="record"></div><div id="list" class="scroll"></div>
+<div class="row"><label>Cache sizes to simulate <input id="sizes" value="32 64 128 256" class="wide" style="flex:none;width:150px;min-width:0"></label><label>Disk read per expert, in ms <input id="ms" class="short" placeholder="not measured"></label><button id="bDisk">Measure the disk</button></div>
+<div id="analysis"></div></div>
+
+<div class="box"><h2>Skeleton</h2><div class="dim">A copy of the model with almost no weights in it. The engine loads it fast, and you pull in only the parts you want. Emptying a part turns off what it does. It does not free VRAM.</div>
+<div id="skeleton"></div>
+<details id="make"><summary>Create a skeleton</summary>
+<div class="row"><label for="model" style="width:130px">Real model</label><input id="model" class="wide" placeholder="/path/model-00001-of-00004.gguf"></div>
+<div class="row"><label for="folder" style="width:130px">New folder</label><input id="folder" class="wide" placeholder="/path/to/skeleton"></div>
+<div class="row"><label for="limit" style="width:130px">Left empty from</label><input id="limit" class="tiny" value="1"><span>MB</span></div>
+<div class="row"><label for="stay">Stay real, one per line</label><button id="bConv">Find the ones the engine converts</button><span id="conv" class="dim">Needs the whole model running.</span></div>
+<textarea id="stay" spellcheck="false" placeholder="blk.0.attn_k.weight"></textarea>
+<div class="row"><button id="bCreate">Create skeleton</button></div></details></div>
+<script>
+const $=i=>document.getElementById(i),KEY=decodeURIComponent(location.hash.slice(1));
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(r,q){const x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json','X-Key':KEY},body:JSON.stringify(q||{})}),j=await x.json();if(!x.ok)throw new Error(j.error||'error');return j}
+const num=(v,c=1)=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:c,maximumFractionDigits:c});
+const size=b=>b==null?'—':b<2**20?num(b/1024,0)+' KB':b<2**30?num(b/2**20,0)+' MB':num(b/2**30,1)+' GiB';
+const pct=v=>v==null?'—':num(100*v,1)+'%',MEASURED=' <span class="tag">measured</span>',ESTIMATED=' <span class="tag">estimated</span>';
+let S=null,drawn={},mine='',offline='',want=null,run='',A=null,N=null,wasRunning=false,openLayers=false;
+function put(id,h){if(drawn[id]!==h){drawn[id]=h;$(id).innerHTML=h}}           // only what changed: a field being typed in is left alone
+async function act(r,q){mine='';try{const x=await api(r,q);await look();return x}catch(e){mine=e.message;top_()}}
+const meter=(name,used,total,text)=>'<div class="dim">'+name+'</div><div class="big">'+text+'</div><div class="bar"><i style="width:'+(total?100*used/total:0)+'%"></i></div>';
+const of=(v,t)=>size(v)+' <small>of '+size(t)+'</small>';
+
+function top_(){const e=S&&S.engine,j=S?S.job:{};
+ put('who',e?esc(e.model)+'<small>process '+e.pid+', '+esc(e.url)+(e.loading?', still loading or not answering':'')+'</small>':'No running engine was found<small>Creating a skeleton and reading saved recordings still work.</small>');
+ put('vram',S&&S.vram?meter('VRAM used',...S.vram,of(...S.vram)):'');put('ram',S&&S.ram?meter('Free system memory',...S.ram,of(...S.ram)):'');
+ const bad=offline||mine||(!j.running&&j.error)||(S&&S.problem);
+ put('job',j.running&&!offline?'<span>'+esc(j.step)+'…</span><div class="bar"><i style="width:'+j.percent+'%"></i></div>':bad?'<span class="bad">'+esc(bad)+'</span>':'<span class="good">'+esc(j.result||'')+'</span>')}
+
+function layers(){const c=S.control,e=S.engine,busy=S.job.running?'disabled':'';let h='';
+ if(e&&!c)h='<div class="dim row">'+(e.folder?'The engine has a control folder but has not written its state there. It may not have the patch, or may not be able to write to it.':'This engine was not started with memory control. It needs the patch in <code>engine/</code> and <code>GUFO_RESIDENCY_DIR</code>.')+'</div>';
+ if(c){const now=e.pid+' '+c.min+' '+c.max;if(want==null||now!=run)want=c.target;run=now;
+  h=c.min==c.max?'<div class="dim row">Started with no layers that can move: only the recording of experts works. <code>GUFO_RESIDENCY_MOVABLE</code> sets how many can.</div>':
+   '<div class="row"><label for="slide">Layers in VRAM</label><span class="dim">'+c.min+'</span><input type="range" id="slide" min="'+c.min+'" max="'+c.max+'"><span class="dim">'+c.max+'</span><b id="count" style="width:26px"></b><button id="bApply" '+busy+'>Apply</button><span class="dim">now '+c.applied+(c.target!=c.applied?', asked for '+c.target:'')+'</span></div>'+
+   (c.error?'<div class="bad">The engine reported: '+esc(c.error)+'</div>':'')+(S.last_move.seconds!=null?'<div class="dim">Last change: '+S.last_move.from+' to '+S.last_move.to+' layers in '+num(S.last_move.seconds,2)+' s'+(S.last_move.vram==null?'':', VRAM '+(S.last_move.vram<0?'down ':'up ')+size(Math.abs(S.last_move.vram)))+'.</div>':'')+
+   '<details id="where" '+(openLayers?'open':'')+'><summary>Where each movable layer is</summary><div class="scroll"><table style="width:auto;margin-top:6px"><tr><th>Layer</th><th>Where</th><th class="n">VRAM</th><th class="n">System memory</th></tr>'+c.layers.map(x=>'<tr><td>'+x[0]+'</td><td>'+(x[1]&&x[2]?'part in each':x[1]?'VRAM':'system memory')+'</td><td class="n">'+size(x[1])+'</td><td class="n">'+size(x[2])+'</td></tr>').join('')+'</table></div></details>'}
+ put('layers',h);if($('slide')){$('slide').value=want;$('count').textContent=want}
+ $('bMeasure').disabled=!!busy||!e||e.loading;const M=S.measurements,sk=M.some(m=>m.full),many=new Set(M.map(m=>m.model)).size>1;$('bClear').disabled=!M.length;
+ put('table',M.length?'<table><tr><th>Time</th><th class="n">Layers in VRAM</th>'+(sk?'<th class="n">Full parts</th>':'')+'<th class="n">VRAM used</th><th class="n">Free memory</th><th class="n">Tokens per second</th><th>Text</th><th></th></tr>'+M.map(m=>'<tr><td>'+esc(m.time.slice(5))+'</td><td class="n">'+(m.layers??'all')+(m.changed?' <span class="bad">changed meanwhile</span>':'')+'</td>'+(sk?'<td class="n">'+(m.full?m.full.join(' of '):'whole model')+'</td>':'')+'<td class="n">'+size(m.vram)+'</td><td class="n">'+size(m.ram)+'</td><td class="n">'+num(m.speed)+'</td><td title="'+esc(m.model+'\n\n'+m.text)+'">'+(m.same==null?'<span class="dim">reference'+(many?' for '+esc(m.model.split(/[\\/]/).pop()):'')+'</span>':m.same?'<span class="good">same as the first</span>':'<span class="bad">different from the first</span>')+'</td><td class="n"><button data-forget="'+esc(m.id)+'">Delete</button></td></tr>').join('')+'</table>':'')}
+
+function experts(){const c=S.control,busy=S.job.running?'disabled':'';let h='';
+ if(!c)h='<div class="dim row">Recording needs the patched engine. Saved recordings stay available.</div>';
+ else if(c.trace=='on')h='<div class="row"><button data-record="0">Stop</button><span class="good">recording</span><span>'+num(c.trace_records||0,0)+' records, '+size(c.trace_bytes||0)+'</span><span class="dim">Use the model now: what you ask is what counts.</span></div>';
+ else h='<div class="row"><button data-record="1">Record</button>'+(S.unsaved?'<span>A recording of '+size(S.unsaved)+' is not saved yet</span><input id="recName" placeholder="name" aria-label="Name of the recording"><button id="bSave" '+busy+'>Save and analyze</button><button id="bDiscard">Discard</button>':'<span class="dim">stopped</span>')+(S.stopped_alone?'<span class="bad">The last recording stopped by itself: size limit or write error.</span>':'')+'</div>';
+ put('record',h);
+ put('list',S.recordings.length?'<table><tr><th>Recording</th><th>Saved</th><th class="n">Records</th><th class="n">Size</th><th></th></tr>'+S.recordings.map(r=>'<tr class="'+(A&&A.name==r.name?'on':'')+'"><td title="'+esc(r.model)+'">'+esc(r.name)+'</td><td>'+esc(r.saved)+'</td><td class="n">'+(r.records==null?'—':num(r.records,0))+'</td><td class="n">'+size(r.bytes)+'</td><td class="n">'+(r.analyzed?'<button data-view="'+esc(r.name)+'">View</button> ':'')+'<button data-analyze="'+esc(r.name)+'" '+busy+'>Analyze</button> <button data-delete="'+esc(r.name)+'">Delete</button></td></tr>').join('')+'</table>':'')}
+const RULE={lru:'drops the least recently used',store:'drops the least often used'};
+function analysis(){const c=A.concentration,ns=Object.keys(c.uniform).map(Number).sort((a,b)=>a-b),used=A.distinct_experts_per_layer,g=Object.entries(A.groups),timed=A.read_ms_per_expert!=null,tag=k=>A.estimated.includes(k)?ESTIMATED:MEASURED;
+ if(!ns.includes(N))N=ns.includes(64)&&64<A.experts?64:ns[Math.floor((ns.length-1)/2)];const per=c.per_layer.map(x=>x[N]);
+ put('analysis','<h3>'+esc(A.name)+' <span class="dim" style="font-weight:400">'+num(A.requests,0)+(A.requests==1?' request, ':' requests, ')+num(A.tokens.prompt,0)+' tokens read, '+num(A.tokens.generated,0)+' generated; '+A.layers+' layers of '+A.experts+' experts, '+A.top_k+' per token, '+size(A.expert_bytes)+' each</span></h3><div class="two"><div><div class="scroll"><table><tr><th>Most used'+tag('concentration')+'</th><th class="n">All tokens</th><th class="n">Generated only</th><th class="n">Chosen beforehand</th><th class="n">If use were even</th></tr>'+
+  ns.map(k=>'<tr class="pick'+(k==N?' on':'')+'" tabindex="0" data-n="'+k+'"><td>'+k+' of '+A.experts+'</td>'+['total','generated','held_out','uniform'].map(x=>'<td class="n">'+pct(c[x][k])+'</td>').join('')+'</tr>').join('')+'</table></div><div class="dim" style="margin-top:6px">How much of the work the most used experts of each layer do. "Chosen beforehand" picks them on the first half of the requests and checks them on the second: it is what a fixed choice would cover. Click a row to see it by layer.</div></div>'+
+  '<div><div class="dim" style="margin-bottom:6px">Work done by the '+N+' most used, layer by layer. Full height is 100%.</div><div class="cols">'+per.map((v,i)=>'<i style="height:'+100*(v||0)+'%" title="layer '+i+': '+pct(v)+', '+used[i]+' different experts used"></i>').join('')+'</div><div class="row dim" style="justify-content:space-between;margin:2px 0"><span>layer 0</span><span>layer '+(A.layers-1)+'</span></div><div class="dim">Each layer used from '+Math.min(...used)+' to '+Math.max(...used)+' different experts.</div></div></div>'+
+  (A.cache.length?'<h3>If only N experts per layer stayed in memory and the others came from disk</h3><div class="scroll"><table><tr><th>N</th><th>When full</th><th class="n">Reads per token'+tag('cache.rules')+'</th><th class="n" title="in the first '+A.switch_tokens+' tokens of a request">After a new request'+tag('cache.rules')+'</th><th class="n">Memory freed'+tag('cache.freed_bytes')+'</th><th class="n">Time per token'+tag('cache.rules')+'</th></tr>'+A.cache.map(x=>Object.entries(x.rules).map(([r,v],i)=>'<tr><td>'+(i?'':x.experts_per_layer)+'</td><td>'+esc(RULE[r]||r)+'</td><td class="n">'+num(v.misses_per_token,2)+'</td><td class="n">'+num(v.misses_per_token_after_request_change,2)+'</td><td class="n">'+(i?'':size(x.freed_bytes))+'</td><td class="n">'+(v.read_ms_per_token==null?'—':num(v.read_ms_per_token)+' ms')+'</td></tr>').join('')).join('')+'</table></div><div class="dim" style="margin-top:6px">A simulation: nothing is moved. '+(timed?'At '+num(A.read_ms_per_expert,3)+' ms per expert, one read at a time.':'For the time per token, fill in the disk read, or measure it, and analyze again.')+'</div>':'')+
+  (g.length>1?'<details><summary>By '+(A.labelled?'label':'request')+' ('+g.length+')</summary><div class="scroll"><table style="width:auto;margin-top:6px"><tr><th>'+(A.labelled?'Label':'Request')+'</th><th class="n">Tokens</th><th class="n">Different experts per layer</th><th class="n">Work done by the '+N+' most used</th></tr>'+g.map(([n,x])=>'<tr><td>'+esc(n)+'</td><td class="n">'+num(x.tokens,0)+'</td><td class="n">'+num(x.distinct_experts_per_layer,0)+'</td><td class="n">'+pct(x.concentration[N])+'</td></tr>').join('')+'</table></div></details>':''))}
+async function view(name){try{A=Object.assign(await api('analysis',{name}),{name});analysis();if(S)experts()}catch(e){mine=e.message;top_()}}
+
+function skeleton(){const k=S.skeleton,busy=S.job.running||(S.engine&&S.engine.loading)?'disabled':'';let h='';
+ if(S.engine&&!k)h='<div class="dim row">The running engine loaded a whole model, not a skeleton.</div>';
+ if(k){const T=Object.keys(k.types).sort(),R=Object.keys(k.stay_real).filter(t=>!(t in k.types)&&k.stay_real[t][0]!=null).sort(),C=[...Array(k.layers).keys()];
+  const cell=(t,c)=>{const v=(k.types[t]||{})[c],off=v===null,real=(k.stay_real[t]||[]).includes(c),s=off?'empty, and cannot be pulled':v!=null?(v?'full':'empty'):real?'real since the engine started':'does not exist in this layer';return '<div class="cell '+(off?'o':v!=null?(v?'f':'e'):real?'r':'')+'" title="'+esc(t)+', layer '+c+': '+s+'"></div>'};
+  h=(k.replaced?'<div class="bad row">The skeleton was created again after this engine started. Restart the engine to use the new one.</div>':'')+(k.problem?'<div class="bad row">'+esc(k.problem)+'</div>':'')+
+   '<div class="row" style="gap:34px"><div style="width:220px">'+meter('Parts pulled',k.full,k.total,k.full+' <small>of '+k.total+'</small>')+'</div><div style="width:220px">'+meter('Weights pulled',...k.bytes,of(...k.bytes))+'</div></div>'+
+   '<div class="row"><button data-move="pull" data-all="1" '+busy+'>Pull everything</button><button data-move="empty" data-all="1" '+busy+'>Empty everything</button><span style="width:10px"></span><label>Layers <input id="first" class="tiny" inputmode="numeric" placeholder="first"></label><label>to <input id="last" class="tiny" inputmode="numeric" placeholder="last"></label><select id="type" aria-label="Type of tensor"><option value="">all types</option>'+[...T,...k.outer.map(x=>x[0])].map(t=>'<option>'+esc(t)+'</option>').join('')+'</select><button data-move="pull" '+busy+'>Pull</button><button data-move="empty" '+busy+'>Empty</button></div>'+
+   '<div class="dim" style="margin-bottom:6px">Click a layer number or a type to choose it.</div><div class="scroll"><div class="grid" style="grid-template-columns:auto repeat('+k.layers+',minmax(8px,1fr))"><div></div>'+C.map(c=>'<button class="h" data-layer="'+c+'" aria-label="Layer '+c+'">'+(k.layers<33||c%2==0?c:'·')+'</button>').join('')+T.map(t=>'<button class="t" data-type="'+esc(t)+'">'+esc(t)+'</button>'+C.map(c=>cell(t,c)).join('')).join('')+R.map(t=>'<div class="t" style="cursor:default">'+esc(t)+'</div>'+C.map(c=>cell(t,c)).join('')).join('')+'</div></div>'+
+   '<div class="key"><span><i class="cell f"></i>full</span><span><i class="cell e"></i>empty</span>'+(T.some(t=>Object.values(k.types[t]).includes(null))?'<span><i class="cell o"></i>empty, and cannot be pulled</span>':'')+(R.length||Object.keys(k.stay_real).length?'<span><i class="cell r"></i>real since the engine started, cannot be emptied</span>':'')+'</div>'+
+   (k.outer.length?'<div class="scroll"><table style="width:auto;margin-top:10px"><tr><th>Outside the layers</th><th class="n">Size</th><th>Where</th><th>State</th></tr>'+k.outer.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="n">'+size(x[2])+'</td><td>'+(x[3]?'GPU':'skeleton file: pulling it takes disk space')+'</td><td class="'+(x[1]?'good':'')+'">'+(x[1]?'full':'empty')+'</td></tr>').join('')+'</table></div>':'')+
+   (k.converted?'<div class="bad row">'+k.converted+' parts of the layers are not raw on the GPU: the engine converts them while loading, so they cannot be pulled and the answers will be wrong. Create the skeleton again with them in the list of the ones that stay real.</div>':'')}
+ if(S.hidden)h+='<div class="dim row">'+S.hidden+' parts of the movable layers are in memory that cannot be seen from outside: they cannot be pulled.</div>';
+ const keep=['first','last','type'].map(i=>$(i)?$(i).value:'');put('skeleton',h);if($('type'))['first','last','type'].forEach((i,n)=>$(i).value=keep[n]);
+ if(S.engine&&!k&&!$('model').value)$('model').value=S.engine.path;$('bCreate').disabled=S.job.running;$('bConv').disabled=!S.engine||!!k||S.engine.loading;$('bDisk').disabled=!S.engine}
+
+async function look(){let s;try{s=await api('state')}catch(e){offline=e.message=='Failed to fetch'?'partial-load is not answering.':e.message;return top_()}
+ offline='';S=s;top_();layers();experts();skeleton();if(wasRunning&&!s.job.running&&s.job.name&&!s.job.error)view(s.job.name);wasRunning=s.job.running}
+const sizes=()=>({sizes:$('sizes').value.trim().split(/[\s,;]+/),read_ms:$('ms').value.trim().replace(',','.')});
+document.addEventListener('click',async ev=>{const b=ev.target.closest('button,tr.pick');if(!b)return;const d=b.dataset;
+ if(d.forget)act('forget',{id:d.forget});else if(d.record=='1'){if(!S.unsaved||confirm('Starting another recording deletes the one that is not saved. Continue?'))act('record',{on:1})}
+ else if(d.record)act('record',{on:0});else if(d.view)view(d.view);else if(d.analyze)act('analyze',{name:d.analyze,...sizes()});
+ else if(d.delete){if(confirm('Delete the recording "'+d.delete+'" and its analysis?')){if(A&&A.name==d.delete){A=null;put('analysis','')}act('delete',{name:d.delete})}}
+ else if(d.n){N=+d.n;analysis()}else if(d.layer)$('first').value=$('last').value=d.layer;else if(d.type)$('type').value=d.type;
+ else if(d.move){const f=$('first').value.trim(),l=$('last').value.trim();act(d.move,d.all?{everything:true}:{layers:f===''?null:[f,l===''?f:l],type:$('type').value})}
+ else switch(b.id){case'bApply':act('layers',{layers:want});break;case'bMeasure':act('measure');break;case'bClear':if(confirm('Delete every measurement in the table?'))act('forget');break;
+  case'bSave':act('save',{name:$('recName').value,...sizes()});break;case'bDiscard':if(confirm('Discard this recording?'))act('discard');break;
+  case'bDisk':{b.disabled=true;const x=await act('disk');if(x)$('ms').value=x.ms;break}
+  case'bConv':{$('conv').textContent='searching…';try{const x=await api('converted',{limit_mb:$('limit').value.replace(',','.')});$('stay').value=x.stay_real.join('\n');$('conv').textContent=x.stay_real.length+' tensors, '+size(x.bytes)+'.'+(x.from_file.length?' Read from the file when needed, can be left empty: '+x.from_file.join(', ')+' ('+size(x.from_file_bytes)+').':'')}catch(e){$('conv').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}break}
+  case'bCreate':act('create',{model:$('model').value,folder:$('folder').value,stay_real:$('stay').value,limit_mb:$('limit').value.replace(',','.')})}});
+document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.closest('tr.pick');if(r&&(ev.key=='Enter'||ev.key==' ')){ev.preventDefault();N=+r.dataset.n;analysis()}});
+document.addEventListener('input',ev=>{if(ev.target.id=='slide'){want=+ev.target.value;$('count').textContent=want}});
+document.addEventListener('toggle',ev=>{if(ev.target.id=='where')openLayers=ev.target.open},true);
+(async()=>{for(;;){await look();await new Promise(r=>setTimeout(r,S&&S.job.running?300:1500))}})();
+</script></body></html>
