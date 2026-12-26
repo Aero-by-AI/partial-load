@@ -1,0 +1,12 @@
+partial-load
+Copyright (C) 2026 Aero-by-AI
+https://github.com/Aero-by-AI/partial-load
+
+Licensed under the GNU Affero General Public License, version 3 (AGPL-3.0).
+See LICENSE.
+
+Exception: the files below are patches for Gufo (https://github.com/gufo-org/gufo).
+They contain parts of its source code, Copyright (c) 2026 gufo contributors, and
+are licensed under the MIT License, in the file next to each one:
+
+- engine/gufo-residency-trace.patch (gufo-residency-trace.patch.LICENSE)
