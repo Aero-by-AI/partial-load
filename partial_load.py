@@ -275,6 +275,12 @@ def model_of(pid, args):
     return used[0]
 
 
+def to_page(at, n):
+    """How much fits in one request: up to the next 4 KB boundary, and from there on pieces that start on it.
+    amdgpu copies 4 KB at a time straight from the address asked for, without checking whether the block of video memory ends halfway: what goes past the end lands in the neighboring tensor."""
+    return min(n, -at % 4096 or CHUNK)
+
+
 class Memory:
     """The memory of the engine's process, read and written through /proc/PID/mem."""
 
@@ -290,11 +296,11 @@ class Memory:
         with self.lock:
             self.f.seek(at)
             while n:
-                b = self.f.read(min(n, CHUNK))
+                b = self.f.read(to_page(at, n))
                 if not b:
                     raise OSError(f'short read at {at:#x}')
                 parts.append(b)
-                n -= len(b)
+                at, n = at + len(b), n - len(b)
         return b''.join(parts)
 
     def write(self, at, data):
@@ -302,7 +308,8 @@ class Memory:
         with self.lock:
             self.f.seek(at)
             while len(data):
-                data = data[self.f.write(data):]
+                n = self.f.write(data[:to_page(at, len(data))])
+                at, data = at + n, data[n:]
 
 
 # ---------------------------------------------------------------- memory left

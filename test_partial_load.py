@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -95,6 +96,48 @@ class Base(unittest.TestCase):
 
     def create(self, p=None, **k):
         return pl.create_skeleton(self.model, self.folder, k.pop('stay_real', [f'blk.{c}.attn_k.weight' for c in range(LAYERS)]), k.pop('limit_mb', .05), **k)
+
+
+class Video:
+    """The memory file as amdgpu serves it: a tensor in two blocks out of order, with a neighbor between them, and each 4 KB request copied in a straight line from its first byte."""
+    B = 4 * 4096
+
+    def __init__(self):
+        self.ram, self.at = bytearray(b'v' * 3 * self.B), 0
+
+    def seek(self, at):
+        self.at = at
+
+    def _pieces(self, n):
+        while n:
+            k, (block, inside) = min(n, 4096), divmod(self.at, self.B)
+            if k < 4096:
+                k = min(k, self.B - inside)
+            yield 2 * self.B * block + inside, k     # a whole 4 KB does not see the end of the block
+            self.at, n = self.at + k, n - k
+
+    def read(self, n):
+        return b''.join(bytes(self.ram[p:p + k]) for p, k in self._pieces(n))
+
+    def write(self, data):
+        done = 0
+        for p, k in self._pieces(len(data)):
+            self.ram[p:p + k] = data[done:done + k]
+            done += k
+        return done
+
+
+class VideoMemory(unittest.TestCase):
+    def test_never_reaches_the_neighbor(self):
+        B, m = Video.B, pl.Memory.__new__(pl.Memory)
+        m.lock = threading.Lock()
+        for at, n in ((0, 2 * B), (32, 2 * B - 32), (B - 3096, 4096), (B - 5000, 9001), (B - 10, 20), (B - 1, 4097), (7, 3)):
+            with self.subTest(at=at, n=n):
+                m.f, data = Video(), bytes(i % 251 for i in range(n))
+                m.write(at, data)
+                self.assertEqual(m.f.ram[B:2 * B], b'v' * B)
+                self.assertEqual(m.f.ram[:B] + m.f.ram[2 * B:], b'v' * at + data + b'v' * (2 * B - at - n))
+                self.assertEqual(m.read(at, n), data)
 
 
 class Files(Base):
