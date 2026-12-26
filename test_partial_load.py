@@ -255,7 +255,8 @@ class Layers(Base):
     def test_status_half_written(self):
         os.makedirs(self.control)
         for text in ('', 'target 8\napp', 'target 8\napplied 8\nmin 4\nmax 8\nlayer 4 vram', 'target x\napplied 1\nmin 1\nmax 1\n'):
-            open(self.control + '/status', 'w').write(text)
+            with open(self.control + '/status', 'w') as f:
+                f.write(text)
             self.assertIsNone(pl.status_of(self.control))
 
 
@@ -365,7 +366,8 @@ class Skeleton(Base):
         self.assertEqual((s['full'], [x[1] for x in s['outer'] if not x[3]]), (1, [True]))
         p.empty(type='per_layer_token_embd.weight')
         self.assertEqual(pl.on_disk(t, 0, t['bytes']), pl.mark('per_layer_token_embd.weight') + bytes(t['bytes'] - 32))
-        self.assertEqual(open(self.model, 'rb').read(), self.untouched)
+        with open(self.model, 'rb') as f:
+            self.assertEqual(f.read(), self.untouched)
 
     def setUp(self):
         super().setUp()

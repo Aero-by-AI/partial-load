@@ -259,9 +259,9 @@ def model_of(pid, args):
     model = argument(args, '--model', '-m')
     if not model:
         raise Problem(f'Process {pid} has no --model on its command line.')
-    model = absolute(pid, model)
-    if os.path.isfile(inside(pid, model)):
-        return model
+    path = absolute(pid, model)
+    if os.path.isfile(inside(pid, path)):
+        return path
     used = set()
     with contextlib.suppress(OSError):
         with open(f'{PROC}/{pid}/maps') as f:
