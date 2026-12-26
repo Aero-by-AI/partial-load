@@ -240,6 +240,9 @@ class Fake:
 
 
 def serve(a):
+    if not a.machine and sys.platform == 'linux':        # lets any process of the same user read this memory, which Ubuntu only allows to root
+        import ctypes
+        ctypes.CDLL(None).prctl(0x59616d61, ctypes.c_ulong(-1), 0, 0, 0)     # PR_SET_PTRACER, PR_SET_PTRACER_ANY
     fake = Fake(os.path.abspath(a.model), a.port, a.machine and os.path.abspath(a.machine), a.control and os.path.abspath(a.control), a.movable, a.converts.split(','), a.delay)
 
     class Handler(BaseHTTPRequestHandler):
