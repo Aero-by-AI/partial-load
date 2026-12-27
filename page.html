@@ -26,7 +26,7 @@ td{padding:4px 8px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:righ
 .key{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--dim)}.key .cell{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:5px}
 summary{cursor:pointer;color:var(--dim)}details{margin-top:10px}code{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;font-size:12px;color:#c9d7f7}
 </style></head><body>
-<div id="head"><div id="who"></div><div id="vram"></div><div id="ram"></div></div>
+<div id="head"><div id="who"></div><div id="vram"></div><div id="ram"></div><button type="button" id="aboutOpen">About</button></div>
 <div id="job" role="status"></div>
 
 <div class="box"><h2>Layers</h2><div class="dim">Send the last layers from VRAM to system memory, or back, while the model stays loaded.</div>
@@ -127,4 +127,18 @@ document.addEventListener('keydown',ev=>{const r=ev.target.closest&&ev.target.cl
 document.addEventListener('input',ev=>{if(ev.target.id=='slide'){want=+ev.target.value;$('count').textContent=want}});
 document.addEventListener('toggle',ev=>{if(ev.target.id=='where')openLayers=ev.target.open},true);
 (async()=>{for(;;){await look();await new Promise(r=>setTimeout(r,S&&S.job.running?300:1500))}})();
-</script></body></html>
+</script><!-- ABOUT --><style>
+a{color:var(--blue)}
+#about{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:0;background:var(--box);color:var(--text);border:1px solid var(--line);border-radius:10px;overflow:auto;white-space:normal}#about::backdrop{background:#000a}
+#about h2,#about h3{margin:0;padding:14px;font-size:13px;font-weight:600;color:#fff}#about h2{border-bottom:1px solid var(--line)}#about h3{border-top:1px solid var(--line);padding-bottom:0}#about p{margin:0;padding:12px 14px 0}
+#about dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;padding:12px 14px 14px}#about dt{color:var(--dim);white-space:nowrap}#about dd{margin:0;overflow-wrap:anywhere}
+#about form{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:9px 14px;border-top:1px solid var(--line)}
+</style>
+<dialog id="about" aria-labelledby="aboutName"><h2 id="aboutName">partial-load</h2>
+<p>Decide how much of a language model is really loaded while it runs.</p>
+<dl><dt>Made by</dt><dd><a href="https://github.com/Aero-by-AI" target="_blank" rel="noopener">Aero-by-AI</a></dd><dt>GitHub</dt><dd><a href="https://github.com/Aero-by-AI/partial-load" target="_blank" rel="noopener">Aero-by-AI/partial-load</a></dd><dt>License</dt><dd>MIT</dd></dl>
+<h3>Updates</h3>
+<dl><dt>27 Dec 2026</dt><dd>License changed to MIT.</dd><dt>26 Dec 2026</dt><dd>First public version. Fixed: pulling a part could write into the next one.</dd></dl>
+<form method="dialog"><a href="https://github.com/Aero-by-AI/partial-load/commits/main" target="_blank" rel="noopener">All updates</a><button>Close</button></form></dialog>
+<script>document.getElementById('aboutOpen').onclick=()=>document.getElementById('about').showModal()</script><!-- /ABOUT -->
+</body></html>
