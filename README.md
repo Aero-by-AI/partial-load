@@ -123,7 +123,7 @@ p.analyze(p.save_recording('my use'), sizes=(32, 64, 128))
 
 | What | Where | Result |
 | --- | --- | --- |
-| This project (`test_partial_load.py`) | fake engine, Windows 11, Python 3.14 | 20 of 20 |
+| This project (`test_partial_load.py`) | fake engine, Windows 11, Python 3.14 | 20 of 21, 1 skipped: it needs the `gguf` package |
 | This project, with the real `/proc` and the memory of another process | fake engine, Ubuntu, on every change | [see the runs](https://github.com/Aero-by-AI/partial-load/actions/workflows/tests.yml) |
 | Moving layers with the patch | real engine, Qwen3.8-Flash-Next | same text in every step; 6 layers out freed about 9.7 GiB of VRAM and took the speed from 54.1 to 49.0 tokens per second |
 | Starting from a skeleton | real engine, same model, with the script that came before this project | 955 MB on disk in place of 104 GB, ready in 2.5 s in place of about 24 s; with everything pulled in, 8 of 8 answers identical to the whole model |
@@ -200,6 +200,14 @@ In progress, not published yet:
 - [weight-shapes](https://github.com/Aero-by-AI/weight-shapes): see the weights of a model as shapes.
 - [moe-scanner](https://github.com/Aero-by-AI/moe-scanner): look inside every expert of a GGUF model without loading it.
 - [weight-edits](https://github.com/Aero-by-AI/weight-edits): the editing methods as a small numpy library.
+- [eval-mutation](https://github.com/Aero-by-AI/eval-mutation): test your tests by damaging the model on purpose.
+- [gguf-diff](https://github.com/Aero-by-AI/gguf-diff): what changed between two GGUF files, tensor by tensor.
+- [Learn AI](https://github.com/Aero-by-AI/Didactic-AI-Tools-Learn-AI): learn how a model works inside, with interactive 3D pages.
+
+## Updates
+
+- **27 Dec 2026:** License changed to MIT.
+- **26 Dec 2026:** First public version. Fixed: pulling a part could write into the next one.
 
 ## Community
 
@@ -234,3 +242,7 @@ TPh1GhLk9bC9vWNHUDiBszjtZwGUcE8ZvG
 ```
 
 Send more than 0.01 USDT: smaller amounts may not be credited.
+
+## License
+
+[MIT](LICENSE). Copyright (C) 2026 Aero-by-AI. The patch for Gufo is MIT too, with its own copyright: see [NOTICE](NOTICE).
