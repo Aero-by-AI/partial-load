@@ -151,9 +151,9 @@ Makes a small random model, starts the fake engine and checks creating, pulling,
 
 ## Credits
 
-### Made by Aero-by-AI
+### Made by Josué Iñaki Pico (Aero-by-AI)
 
-**partial-load** is created and maintained by [Aero-by-AI](https://github.com/Aero-by-AI). These parts are our own work:
+**partial-load** is created and maintained by [Josué Iñaki Pico (Aero-by-AI)](https://github.com/Aero-by-AI). These parts are our own work:
 
 | Tool | What it does |
 | --- | --- |
@@ -165,7 +165,7 @@ Makes a small random model, starts the fake engine and checks creating, pulling,
 
 ### The idea behind these tools
 
-Editing the weights of a model in real time, directly in GPU memory while it runs, is the idea by Aero-by-AI that started all of this. It became [live-weights](https://github.com/Aero-by-AI/live-weights). What is here was born in its Partial load tab. Other ideas of ours in that project, with the name each one has there:
+Editing the weights of a model in real time, directly in GPU memory while it runs, is the idea by Josué Iñaki Pico (Aero-by-AI) that started all of this. It became [live-weights](https://github.com/Aero-by-AI/live-weights). What is here was born in its Partial load tab. Other ideas of ours in that project, with the name each one has there:
 
 - **Debugger:** stop the model at a layer in the middle of a word, read and change what it is holding, and let it go on.
 - **Agent sandbox:** a closed place where the model studies and edits its own weights.
@@ -192,7 +192,7 @@ In progress, not published yet:
 | The engine the patch changes, its trace format and the replacement rule the simulation follows | [Gufo](https://github.com/gufo-org/gufo) | MIT |
 | The file format of the models | [GGUF](https://github.com/ggml-org/ggml), from ggml and llama.cpp | MIT |
 
-## Other tools by Aero-by-AI
+## Other tools by Josué Iñaki Pico (Aero-by-AI)
 
 - [live-weights](https://github.com/Aero-by-AI/live-weights): edit the weights of a model while it is running.
 - [model-debugger](https://github.com/Aero-by-AI/model-debugger): breakpoints for a language model that is already running.
@@ -245,4 +245,4 @@ Send more than 0.01 USDT: smaller amounts may not be credited.
 
 ## License
 
-[MIT](LICENSE). Copyright (C) 2026 Aero-by-AI. The patch for Gufo is MIT too, with its own copyright: see [NOTICE](NOTICE).
+[MIT](LICENSE). Copyright (C) 2026 Josué Iñaki Pico (Aero-by-AI). The patch for Gufo is MIT too, with its own copyright: see [NOTICE](NOTICE).
